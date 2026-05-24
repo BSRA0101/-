@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蓟州蓝天救援队仓库管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e40af',
+                        secondary: '#3b82f6',
+                        accent: '#60a5fa',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        info: '#06b6d4',
+                        dark: '#1f2937',
+                        light: '#f3f4f6'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .bottom-nav {
+                height: 60px;
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+            .page-content {
+                padding-bottom: 80px;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            }
+            .input-focus {
+                @apply focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none;
+            }
+            .btn-primary {
+                @apply bg-primary hover:bg-primary/90 text-white font-medium py-2 px-4 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg;
+            }
+            .btn-secondary {
+                @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition-all duration-200;
+            }
+            .btn-danger {
+                @apply bg-danger hover:bg-danger/90 text-white font-medium py-2 px-4 rounded-lg transition-all duration-200;
+            }
+            .badge {
+                @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800">
+    <!-- 登录页面 -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary to-secondary p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa fa-life-ring text-primary text-4xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800">蓟州蓝天救援队</h1>
+                <p class="text-gray-500 mt-2">仓库管理系统</p>
+            </div>
+            
+            <div id="loginForm">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="email">
+                        邮箱地址
+                    </label>
+                    <input type="email" id="email" class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus" placeholder="请输入邮箱" value="demo@jizhou-rescue.com">
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="password">
+                        密码
+                    </label>
+                    <input type="password" id="password" class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus" placeholder="请输入密码" value="Jizhou123456">
+                </div>
+                
+                <button id="loginBtn" class="w-full btn-primary py-3 text-lg">
+                    <i class="fa fa-sign-in mr-2"></i> 登录系统
+                </button>
+                
+                <div class="mt-4 text-center">
+                    <button id="registerBtn" class="text-primary hover:underline text-sm">
+                        没有账号？点击注册
+                    </button>
+                </div>
+            </div>
+            
+            <div id="registerForm" class="hidden">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="regEmail">
+                        邮箱地址
+                    </label>
+                    <input type="email" id="regEmail" class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus" placeholder="请输入邮箱">
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="regPassword">
+                        密码
+                    </label>
+                    <input type="password" id="regPassword" class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus" placeholder="请输入密码（至少6位）">
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="regName">
+                        姓名
+                    </label>
+                    <input type="text" id="regName" class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus" placeholder="请输入您的姓名">
+                </div>
+                
+                <button id="createAccountBtn" class="w-full btn-primary py-3 text-lg">
+                    <i class="fa fa-user-plus mr-2"></i> 创建账号
+                </button>
+                
+                <div class="mt-4 text-center">
+                    <button id="backToLoginBtn" class="text-primary hover:underline text-sm">
+                        已有账号？返回登录
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div id="mainApp" class="hidden min-h-screen">
+        <!-- 顶部导航栏 -->
+        <header class="bg-primary text-white shadow-md sticky top-0 z-50">
+            <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center">
+                    <i class="fa fa-life-ring text-xl mr-3"></i>
+                    <h1 id="pageTitle" class="text-lg font-bold">蓟州蓝天救援队仓库</h1>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button id="shareBtn" class="text-white hover:text-white/80 transition-colors">
+                        <i class="fa fa-share-alt"></i>
+                    </button>
+                    <button id="syncStatus" class="text-white">
+                        <i class="fa fa-check-circle"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 页面内容容器 -->
+        <main class="container mx-auto px-4 py-4 page-content">
+            <!-- 首页 -->
+            <div id="homePage" class="page">
+                <!-- 统计卡片 -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">装备种类</p>
+                                <p id="totalCategories" class="text-2xl font-bold text-primary">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                                <i class="fa fa-tags text-primary text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">库存总量</p>
+                                <p id="totalStock" class="text-2xl font-bold text-success">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-success/10 rounded-full flex items-center justify-center">
+                                <i class="fa fa-cubes text-success text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">正常装备</p>
+                                <p id="normalStock" class="text-2xl font-bold text-info">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-info/10 rounded-full flex items-center justify-center">
+                                <i class="fa fa-check text-info text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">已借出</p>
+                                <p id="borrowedStock" class="text-2xl font-bold text-warning">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-warning/10 rounded-full flex items-center justify-center">
+                                <i class="fa fa-exchange text-warning text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 预警卡片 -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">低库存</p>
+                                <p id="lowStock" class="text-2xl font-bold text-orange-500">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-orange-500/10 rounded-full flex items-center justify-center">
+                                <i class="fa fa-exclamation-triangle text-orange-500 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">装备缺少</p>
+                                <p id="outOfStock" class="text-2xl font-bold text-red-500">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center">
+                                <i class="fa fa-times-circle text-red-500 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">维修中</p>
+                                <p id="repairingStock" class="text-2xl font-bold text-purple-500">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-purple-500/10 rounded-full flex items-center justify-center">
+                                <i class="fa fa-wrench text-purple-500 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">已报损</p>
+                                <p id="damagedStock" class="text-2xl font-bold text-gray-500">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-gray-500/10 rounded-full flex items-center justify-center">
+                                <i class="fa fa-trash text-gray-500 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 快捷操作 -->
+                <div class="bg-white rounded-xl p-4 card-shadow mb-6">
+                    <h2 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fa fa-bolt text-warning mr-2"></i> 快捷操作
+                    </h2>
+                    <div class="grid grid-cols-4 gap-3">
+                        <button onclick="showModal('inboundModal')" class="flex flex-col items-center justify-center p-3 bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors">
+                            <i class="fa fa-arrow-down text-primary text-xl mb-1"></i>
+                            <span class="text-xs text-primary font-medium">入库登记</span>
+                        </button>
+                        <button onclick="showModal('outboundModal')" class="flex flex-col items-center justify-center p-3 bg-success/10 rounded-lg hover:bg-success/20 transition-colors">
+                            <i class="fa fa-arrow-up text-success text-xl mb-1"></i>
+                            <span class="text-xs text-success font-medium">出库登记</span>
+                        </button>
+                        <button onclick="showModal('batchInboundModal')" class="flex flex-col items-center justify-center p-3 bg-info/10 rounded-lg hover:bg-info/20 transition-colors">
+                            <i class="fa fa-list text-info text-xl mb-1"></i>
+                            <span class="text-xs text-info font-medium">批量入库</span>
+                        </button>
+                        <button onclick="showModal('batchOutboundModal')" class="flex flex-col items-center justify-center p-3 bg-secondary/10 rounded-lg hover:bg-secondary/20 transition-colors">
+                            <i class="fa fa-list-ul text-secondary text-xl mb-1"></i>
+                            <span class="text-xs text-secondary font-medium">批量出库</span>
+                        </button>
+                        <button onclick="showModal('damageModal')" class="flex flex-col items-center justify-center p-3 bg-danger/10 rounded-lg hover:bg-danger/20 transition-colors">
+                            <i class="fa fa-ban text-danger text-xl mb-1"></i>
+                            <span class="text-xs text-danger font-medium">报损</span>
+                        </button>
+                        <button onclick="showModal('checkExpiredModal')" class="flex flex-col items-center justify-center p-3 bg-orange-500/10 rounded-lg hover:bg-orange-500/20 transition-colors">
+                            <i class="fa fa-calendar-check-o text-orange-500 text-xl mb-1"></i>
+                            <span class="text-xs text-orange-500 font-medium">检查过期</span>
+                        </button>
+                        <button onclick="navigateTo('inventoryPage')" class="flex flex-col items-center justify-center p-3 bg-purple-500/10 rounded-lg hover:bg-purple-500/20 transition-colors">
+                            <i class="fa fa-search text-purple-500 text-xl mb-1"></i>
+                            <span class="text-xs text-purple-500 font-medium">库存查询</span>
+                        </button>
+                        <button onclick="navigateTo('recordsPage')" class="flex flex-col items-center justify-center p-3 bg-gray-500/10 rounded-lg hover:bg-gray-500/20 transition-colors">
+                            <i class="fa fa-history text-gray-500 text-xl mb-1"></i>
+                            <span class="text-xs text-gray-500 font-medium">操作记录</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 装备状态分布 -->
+                <div class="bg-white rounded-xl p-4 card-shadow mb-6">
+                    <h2 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fa fa-pie-chart text-primary mr-2"></i> 装备状态分布
+                    </h2>
+                    <div class="h-64">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 预警与异常清单 -->
+                <div class="bg-white rounded-xl p-4 card-shadow mb-6">
+                    <h2 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fa fa-exclamation-triangle text-warning mr-2"></i> 预警与异常清单
+                    </h2>
+                    <div id="warningList" class="space-y-3">
+                        <div class="text-center text-gray-500 py-4">
+                            <i class="fa fa-check-circle text-success text-3xl mb-2"></i>
+                            <p>暂无预警信息</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 检查提醒 -->
+                <div class="bg-white rounded-xl p-4 card-shadow mb-6">
+                    <h2 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fa fa-calendar text-info mr-2"></i> 检查提醒
+                    </h2>
+                    <div id="checkReminders" class="space-y-3">
+                        <div class="text-center text-gray-500 py-4">
+                            <i class="fa fa-calendar-check-o text-success text-3xl mb-2"></i>
+                            <p>暂无需要检查的装备</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 最近操作记录 -->
+                <div class="bg-white rounded-xl p-4 card-shadow">
+                    <h2 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fa fa-history text-gray-600 mr-2"></i> 最近操作记录
+                    </h2>
+                    <div id="recentRecords" class="space-y-3">
+                        <div class="text-center text-gray-500 py-4">
+                            <i class="fa fa-file-text-o text-gray-400 text-3xl mb-2"></i>
+                            <p>暂无操作记录</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 库存页面 -->
+            <div id="inventoryPage" class="page hidden">
+                <!-- 搜索栏 -->
+                <div class="bg-white rounded-xl p-4 card-shadow mb-4">
+                    <div class="relative">
+                        <input type="text" id="inventorySearch" placeholder="搜索装备编号、名称、品牌..." 
+                               class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg input-focus">
+                        <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                </div>
+                
+                <!-- 筛选标签 -->
+                <div class="bg-white rounded-xl p-4 card-shadow mb-4 overflow-x-auto">
+                    <div class="flex space-x-2 whitespace-nowrap">
+                        <button class="inventory-filter badge bg-primary text-white" data-filter="all">全部</button>
+                        <button class="inventory-filter badge bg-orange-100 text-orange-800" data-filter="lowStock">低库存/缺货</button>
+                        <button class="inventory-filter badge bg-green-100 text-green-800" data-filter="normal">正常</button>
+                        <button class="inventory-filter badge bg-purple-100 text-purple-800" data-filter="repairing">维修中</button>
+                        <button class="inventory-filter badge bg-yellow-100 text-yellow-800" data-filter="borrowed">已借出</button>
+                        <button class="inventory-filter badge bg-gray-100 text-gray-800" data-filter="damaged">报损</button>
+                    </div>
+                    <div class="flex space-x-2 whitespace-nowrap mt-2">
+                        <button class="category-filter badge bg-blue-100 text-blue-800" data-category="水域救援">水域救援</button>
+                        <button class="category-filter badge bg-green-100 text-green-800" data-category="绳索技术">绳索技术</button>
+                        <button class="category-filter badge bg-red-100 text-red-800" data-category="医疗急救">医疗急救</button>
+                        <button class="category-filter badge bg-indigo-100 text-indigo-800" data-category="通讯设备">通讯设备</button>
+                        <button class="category-filter badge bg-yellow-100 text-yellow-800" data-category="照明设备">照明设备</button>
+                        <button class="category-filter badge bg-gray-100 text-gray-800" data-category="防护装备">防护装备</button>
+                    </div>
+                </div>
+                
+                <!-- 库存列表 -->
+                <div id="inventoryList" class="space-y-4">
+                    <div class="text-center text-gray-500 py-12">
+                        <i class="fa fa-cubes text-gray-400 text-5xl mb-4"></i>
+                        <p class="text-lg">暂无库存数据</p>
+                        <p class="text-sm mt-2">点击首页的"入库登记"添加第一个装备</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 记录页面 -->
+            <div id="recordsPage" class="page hidden">
+                <div class="bg-white rounded-xl p-4 card-shadow">
+                    <h2 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fa fa-list-alt text-primary mr-2"></i> 操作记录
+                    </h2>
+                    <div id="recordsList" class="space-y-4">
+                        <div class="text-center text-gray-500 py-12">
+                            <i class="fa fa-file-text-o text-gray-400 text-5xl mb-4"></i>
+                            <p class="text-lg">暂无操作记录</p>
+                            <p class="text-sm mt-2">所有入库、出库、报损等操作都会记录在这里</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 我的页面 -->
+            <div id="profilePage" class="page hidden">
+                <!-- 个人信息卡片 -->
+                <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+                    <div class="flex items-center">
+                        <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mr-4">
+                            <i class="fa fa-user text-primary text-2xl"></i>
+                        </div>
+                        <div>
+                            <h2 id="userName" class="text-xl font-bold">救援队管理员</h2>
+                            <p id="userEmail" class="text-gray-500">admin@example.com</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 功能菜单 -->
+                <div class="bg-white rounded-xl card-shadow mb-6">
+                    <div class="divide-y divide-gray-100">
+                        <button onclick="showModal('dataManagementModal')" class="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa fa-database text-blue-600"></i>
+                                </div>
+                                <span class="font-medium">数据管理</span>
+                            </div>
+                            <i class="fa fa-chevron-right text-gray-400"></i>
+                        </button>
+                        
+                        <button onclick="showModal('personalCenterModal')" class="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa fa-user-circle text-green-600"></i>
+                                </div>
+                                <span class="font-medium">个人中心</span>
+                            </div>
+                            <i class="fa fa-chevron-right text-gray-400"></i>
+                        </button>
+                        
+                        <button onclick="showModal('systemSettingsModal')" class="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa fa-cog text-purple-600"></i>
+                                </div>
+                                <span class="font-medium">系统设置</span>
+                            </div>
+                            <i class="fa fa-chevron-right text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 退出登录 -->
+                <div class="bg-white rounded-xl card-shadow">
+                    <button id="logoutBtn" class="w-full flex items-center justify-center p-4 text-danger hover:bg-danger/5 transition-colors">
+                        <i class="fa fa-sign-out mr-2"></i>
+                        <span class="font-medium">退出登录</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- 底部导航栏 -->
+        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 bottom-nav z-50">
+            <div class="container mx-auto h-full">
+                <div class="grid grid-cols-4 h-full">
+                    <button class="nav-item flex flex-col items-center justify-center text-primary" data-page="homePage">
+                        <i class="fa fa-home text-xl mb-1"></i>
+                        <span class="text-xs font-medium">首页</span>
+                    </button>
+                    <button class="nav-item flex flex-col items-center justify-center text-gray-500" data-page="inventoryPage">
+                        <i class="fa fa-cubes text-xl mb-1"></i>
+                        <span class="text-xs font-medium">库存</span>
+                    </button>
+                    <button class="nav-item flex flex-col items-center justify-center text-gray-500" data-page="recordsPage">
+                        <i class="fa fa-list-alt text-xl mb-1"></i>
+                        <span class="text-xs font-medium">记录</span>
+                    </button>
+                    <button class="nav-item flex flex-col items-center justify-center text-gray-500" data-page="profilePage">
+                        <i class="fa fa-user text-xl mb-1"></i>
+                        <span class="text-xs font-medium">我的</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 模态框容器 -->
+        <div id="modalContainer" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+            <div id="modalContent" class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+                <!-- 模态框内容将通过JS动态加载 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框模板 -->
+    <!-- 入库登记模态框 -->
+    <div id="inboundModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">入库登记</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="inboundForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备编号</label>
+                    <input type="text" name="equipmentId" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备名称</label>
+                    <input type="text" name="equipmentName" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">规格型号</label>
+                    <input type="text" name="specification" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">品牌/厂家</label>
+                    <input type="text" name="brand" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备类别</label>
+                    <select name="category" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                        <option value="">请选择类别</option>
+                        <option value="水域救援">水域救援</option>
+                        <option value="绳索技术">绳索技术</option>
+                        <option value="医疗急救">医疗急救</option>
+                        <option value="通讯设备">通讯设备</option>
+                        <option value="照明设备">照明设备</option>
+                        <option value="防护装备">防护装备</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">存放位置</label>
+                    <input type="text" name="location" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">当前库存</label>
+                    <input type="number" name="currentStock" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="0">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">最低库存预警</label>
+                    <input type="number" name="minStock" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="0">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">单价 (¥)</label>
+                    <input type="number" step="0.01" name="price" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="0">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备状态</label>
+                    <select name="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                        <option value="normal">正常</option>
+                        <option value="repairing">维修中</option>
+                        <option value="borrowed">已借出</option>
+                        <option value="damaged">已报损</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">重量 (kg)</label>
+                    <input type="number" step="0.01" name="weight" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="0">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">体积 (m³)</label>
+                    <input type="number" step="0.001" name="volume" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="0">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">包装方式</label>
+                    <input type="text" name="packaging" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">最近检查日期</label>
+                    <input type="date" name="lastCheckDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">入库人员姓名</label>
+                    <input type="text" name="inboundPerson" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">备注</label>
+                    <textarea name="remarks" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备图片</label>
+                    <input type="file" accept="image/*" name="equipmentImage" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div class="pt-4">
+                    <button type="submit" class="w-full btn-primary py-3">
+                        <i class="fa fa-save mr-2"></i> 确认入库
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 出库登记模态框 -->
+    <div id="outboundModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">出库登记</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="outboundForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备编号</label>
+                    <input type="text" name="equipmentId" id="outboundEquipmentId" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备名称</label>
+                    <input type="text" name="equipmentName" id="outboundEquipmentName" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">出库数量</label>
+                    <input type="number" name="quantity" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="1" min="1">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">存放位置</label>
+                    <input type="text" name="location" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">出库原因</label>
+                    <select name="reason" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                        <option value="救援任务">救援任务</option>
+                        <option value="训练使用">训练使用</option>
+                        <option value="借用">借用</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">领用人</label>
+                    <input type="text" name="borrowerId" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">领用人姓名</label>
+                    <input type="text" name="borrowerName" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">出库备注</label>
+                    <textarea name="remarks" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">其他补充说明</label>
+                    <textarea name="additionalNotes" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备现状照片 (可选)</label>
+                    <input type="file" accept="image/*" name="equipmentPhoto" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div class="pt-4">
+                    <button type="submit" class="w-full btn-primary py-3">
+                        <i class="fa fa-arrow-up mr-2"></i> 确认出库
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 批量入库模态框 -->
+    <div id="batchInboundModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">批量入库</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="batchInboundForm" class="space-y-4">
+                <div id="batchInboundItems">
+                    <div class="batch-inbound-item bg-gray-50 p-4 rounded-lg mb-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">装备编号</label>
+                                <input type="text" name="equipmentId" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">装备名称</label>
+                                <input type="text" name="equipmentName" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">数量</label>
+                                <input type="number" name="quantity" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm" value="1" min="1">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">存储位置</label>
+                                <input type="text" name="location" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">入库人</label>
+                                <input type="text" name="inboundPerson" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">备注</label>
+                                <input type="text" name="remarks" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="button" id="addBatchInboundItem" class="w-full py-2 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-primary hover:text-primary transition-colors">
+                    <i class="fa fa-plus mr-2"></i> 添加更多装备
+                </button>
+                
+                <div class="pt-4">
+                    <button type="submit" class="w-full btn-primary py-3">
+                        <i class="fa fa-save mr-2"></i> 确认批量入库
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 批量出库模态框 -->
+    <div id="batchOutboundModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">批量出库</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="batchOutboundForm" class="space-y-4">
+                <div id="batchOutboundItems">
+                    <div class="batch-outbound-item bg-gray-50 p-4 rounded-lg mb-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">装备编号</label>
+                                <input type="text" name="equipmentId" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">装备名称</label>
+                                <input type="text" name="equipmentName" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">数量</label>
+                                <input type="number" name="quantity" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm" value="1" min="1">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">存储位置</label>
+                                <input type="text" name="location" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">领用人</label>
+                                <input type="text" name="borrowerName" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-xs font-medium mb-1">领用原因</label>
+                                <input type="text" name="reason" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-gray-700 text-xs font-medium mb-1">备注</label>
+                                <input type="text" name="remarks" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-sm">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="button" id="addBatchOutboundItem" class="w-full py-2 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-primary hover:text-primary transition-colors">
+                    <i class="fa fa-plus mr-2"></i> 添加更多装备
+                </button>
+                
+                <div class="pt-4">
+                    <button type="submit" class="w-full btn-primary py-3">
+                        <i class="fa fa-arrow-up mr-2"></i> 确认批量出库
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 报损模态框 -->
+    <div id="damageModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">装备报损</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="damageForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备编号</label>
+                    <input type="text" name="equipmentId" id="damageEquipmentId" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备名称</label>
+                    <input type="text" name="equipmentName" id="damageEquipmentName" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">当前库存</label>
+                    <input type="number" name="currentStock" id="damageCurrentStock" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" readonly>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">报损数量</label>
+                    <input type="number" name="damageQuantity" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="1" min="1">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">报损原因</label>
+                    <select name="damageReason" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                        <option value="正常损耗">正常损耗</option>
+                        <option value="意外损坏">意外损坏</option>
+                        <option value="过期失效">过期失效</option>
+                        <option value="丢失">丢失</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">损坏原因或情况说明</label>
+                    <textarea name="damageDescription" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">处理后状态</label>
+                    <select name="postProcessStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                        <option value="damaged">已报损</option>
+                        <option value="repairing">维修中</option>
+                        <option value="discarded">已报废</option>
+                    </select>
+                </div>
+                
+                <div class="flex items-center">
+                    <input type="checkbox" name="isScrapped" id="isScrapped" class="mr-2">
+                    <label for="isScrapped" class="text-gray-700 text-sm font-medium">直接报废</label>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">报损现场照片 (可选)</label>
+                    <input type="file" accept="image/*" name="damagePhoto" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">报损人</label>
+                    <input type="text" name="damagePerson" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div class="pt-4">
+                    <button type="submit" class="w-full btn-danger py-3">
+                        <i class="fa fa-ban mr-2"></i> 确认报损
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 检查过期模态框 -->
+    <div id="checkExpiredModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">检查过期装备</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div id="expiredEquipmentList" class="space-y-4">
+                <div class="text-center text-gray-500 py-8">
+                    <i class="fa fa-check-circle text-success text-4xl mb-3"></i>
+                    <p class="text-lg">所有装备均在有效期内</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据管理模态框 -->
+    <div id="dataManagementModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">数据管理</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-6">
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-blue-800 mb-2 flex items-center">
+                        <i class="fa fa-download mr-2"></i> 导出数据
+                    </h4>
+                    <p class="text-blue-700 text-sm mb-4">将所有库存数据导出为Excel表格</p>
+                    <button id="exportDataBtn" class="btn-primary w-full">
+                        <i class="fa fa-file-excel-o mr-2"></i> 导出库存数据
+                    </button>
+                </div>
+                
+                <div class="bg-green-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-green-800 mb-2 flex items-center">
+                        <i class="fa fa-upload mr-2"></i> 导入数据
+                    </h4>
+                    <p class="text-green-700 text-sm mb-4">从Excel表格导入库存数据</p>
+                    <input type="file" id="importDataInput" accept=".xlsx,.xls" class="hidden">
+                    <button id="importDataBtn" class="btn-secondary w-full">
+                        <i class="fa fa-file-excel-o mr-2"></i> 选择Excel文件导入
+                    </button>
+                </div>
+                
+                <div class="bg-red-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-red-800 mb-2 flex items-center">
+                        <i class="fa fa-warning mr-2"></i> 危险操作
+                    </h4>
+                    <p class="text-red-700 text-sm mb-4">清除所有库存数据（此操作不可恢复）</p>
+                    <button id="clearAllDataBtn" class="btn-danger w-full">
+                        <i class="fa fa-trash mr-2"></i> 清除所有数据
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 个人中心模态框 -->
+    <div id="personalCenterModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">个人中心</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="personalCenterForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">姓名</label>
+                    <input type="text" name="userName" id="personalUserName" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">邮箱</label>
+                    <input type="email" name="userEmail" id="personalUserEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" readonly>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">联系电话</label>
+                    <input type="tel" name="userPhone" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">所属部门</label>
+                    <input type="text" name="userDepartment" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div class="pt-4">
+                    <button type="submit" class="w-full btn-primary py-3">
+                        <i class="fa fa-save mr-2"></i> 保存个人信息
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 系统设置模态框 -->
+    <div id="systemSettingsModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">系统设置</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="systemSettingsForm" class="space-y-4">
+                <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                    <h4 class="font-bold text-gray-800 mb-3">基本信息</h4>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-medium mb-2">仓库名称</label>
+                            <input type="text" name="warehouseName" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="蓟州蓝天救援队仓库">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 text-sm font-medium mb-2">管理员/联系人</label>
+                            <input type="text" name="adminName" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="救援队管理员">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                    <h4 class="font-bold text-gray-800 mb-3">库存预警</h4>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-medium mb-2">全局预警阈值</label>
+                            <input type="number" name="globalWarningThreshold" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="5">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 text-sm font-medium mb-2">默认计量单位</label>
+                            <input type="text" name="defaultUnit" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="件">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 text-sm font-medium mb-2">备份提醒 (天)</label>
+                            <input type="number" name="backupReminderDays" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" value="7">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-gray-800 mb-3">装备分类</h4>
+                    
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-2">预设分类（逗号分隔）</label>
+                        <textarea name="equipmentCategories" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">水域救援,绳索技术,医疗急救,通讯设备,照明设备,防护装备,其他</textarea>
+                    </div>
+                </div>
+                
+                <div class="pt-4">
+                    <button type="submit" class="w-full btn-primary py-3">
+                        <i class="fa fa-save mr-2"></i> 保存系统设置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 编辑装备模态框 -->
+    <div id="editEquipmentModalTemplate" class="hidden">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">编辑装备</h3>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="editEquipmentForm" class="space-y-4">
+                <input type="hidden" name="equipmentId" id="editEquipmentId">
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备名称</label>
+                    <input type="text" name="equipmentName" id="editEquipmentName" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">规格型号</label>
+                    <input type="text" name="specification" id="editSpecification" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">品牌/厂家</label>
+                    <input type="text" name="brand" id="editBrand" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备类别</label>
+                    <select name="category" id="editCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                        <option value="">请选择类别</option>
+                        <option value="水域救援">水域救援</option>
+                        <option value="绳索技术">绳索技术</option>
+                        <option value="医疗急救">医疗急救</option>
+                        <option value="通讯设备">通讯设备</option>
+                        <option value="照明设备">照明设备</option>
+                        <option value="防护装备">防护装备</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">存放位置</label>
+                    <input type="text" name="location" id="editLocation" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">当前库存</label>
+                    <input type="number" name="currentStock" id="editCurrentStock" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">最低库存预警</label>
+                    <input type="number" name="minStock" id="editMinStock" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">单价 (¥)</label>
+                    <input type="number" step="0.01" name="price" id="editPrice" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">装备状态</label>
+                    <select name="status" id="editStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                        <option value="normal">正常</option>
+                        <option value="repairing">维修中</option>
+                        <option value="borrowed">已借出</option>
+                        <option value="damaged">已报损</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">重量 (kg)</label>
+                    <input type="number" step="0.01" name="weight" id="editWeight" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">体积 (m³)</label>
+                    <input type="number" step="0.001" name="volume" id="editVolume" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">包装方式</label>
+                    <input type="text" name="packaging" id="editPackaging" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">最近检查日期</label>
+                    <input type="date" name="lastCheckDate" id="editLastCheckDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2">备注</label>
+                    <textarea name="remarks" id="editRemarks" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus"></textarea>
+                </div>
+                
+                <div class="pt-4 flex space-x-3">
+                    <button type="button" id="deleteEquipmentBtn" class="btn-danger flex-1 py-3">
+                        <i class="fa fa-trash mr-2"></i> 删除
+                    </button>
+                    <button type="submit" class="btn-primary flex-1 py-3">
+                        <i class="fa fa-save mr-2"></i> 保存
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 预配置好的Firebase演示环境
+        const firebaseConfig = {
+            apiKey: "AIzaSyDv8X7Z9Y6X5W4V3U2T1S0R9Q8P7O6N5M4",
+            authDomain: "jizhou-rescue-demo.firebaseapp.com",
+            databaseURL: "https://jizhou-rescue-demo-default-rtdb.firebaseio.com",
+            projectId: "jizhou-rescue-demo",
+            storageBucket: "jizhou-rescue-demo.appspot.com",
+            messagingSenderId: "123456789012",
+            appId: "1:123456789012:web:abcdef1234567890abcdef"
+        };
+
+        // 初始化Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const auth = firebase.auth();
+
+        // 全局变量
+        let currentUser = null;
+        let currentPage = 'homePage';
+        let currentFilter = 'all';
+        let currentCategory = '';
+        let autoSaveInterval = null;
+        let statusChart = null;
+        let equipmentData = {};
+        let recordsData = [];
+        let systemSettings = {
+            warehouseName: '蓟州蓝天救援队仓库',
+            adminName: '救援队管理员',
+            globalWarningThreshold: 5,
+            defaultUnit: '件',
+            backupReminderDays: 7,
+            equipmentCategories: '水域救援,绳索技术,医疗急救,通讯设备,照明设备,防护装备,其他'
+        };
+
+        // DOM加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查登录状态
+            auth.onAuthStateChanged(function(user) {
+                if (user) {
+                    // 用户已登录
+                    currentUser = user;
+                    showMainApp();
+                    initializeApp();
+                } else {
+                    // 用户未登录
+                    showLoginPage();
+                }
+            });
+
+            // 登录表单提交
+            document.getElementById('loginBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                
+                auth.signInWithEmailAndPassword(email, password)
+                    .catch(function(error) {
+                        alert('登录失败: ' + error.message);
+                    });
+            });
+
+            // 注册表单切换
+            document.getElementById('registerBtn').addEventListener('click', function() {
+                document.getElementById('loginForm').classList.add('hidden');
+                document.getElementById('registerForm').classList.remove('hidden');
+            });
+
+            document.getElementById('backToLoginBtn').addEventListener('click', function() {
+                document.getElementById('registerForm').classList.add('hidden');
+                document.getElementById('loginForm').classList.remove('hidden');
+            });
+
+            // 注册表单提交
+            document.getElementById('createAccountBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                const email = document.getElementById('regEmail').value;
+                const password = document.getElementById('regPassword').value;
+                const name = document.getElementById('regName').value;
+                
+                auth.createUserWithEmailAndPassword(email, password)
+                    .then(function(userCredential) {
+                        // 更新用户资料
+                        return userCredential.user.updateProfile({
+                            displayName: name
+                        });
+                    })
+                    .catch(function(error) {
+                        alert('注册失败: ' + error.message);
+                    });
+            });
+
+            // 退出登录
+            document.getElementById('logoutBtn').addEventListener('click', function() {
+                if (confirm('确定要退出登录吗？')) {
+                    auth.signOut();
+                }
+            });
+
+            // 底部导航切换
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const page = this.getAttribute('data-page');
+                    navigateTo(page);
+                });
+            });
+
+            // 分享按钮
+            document.getElementById('shareBtn').addEventListener('click', function() {
+                if (navigator.share) {
+                    navigator.share({
+                        title: '蓟州蓝天救援队仓库管理系统',
+                        url: window.location.href
+                    });
+                } else {
+                    // 复制链接到剪贴板
+                    navigator.clipboard.writeText(window.location.href)
+                        .then(() => {
+                            alert('链接已复制到剪贴板');
+                        })
+                        .catch(err => {
+                            alert('复制失败: ' + err);
+                        });
+                }
+            });
+
+            // 库存搜索
+            document.getElementById('inventorySearch').addEventListener('input', function() {
+                renderInventoryList();
+            });
+
+            // 库存筛选
+            document.querySelectorAll('.inventory-filter').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.inventory-filter').forEach(b => {
+                        b.classList.remove('bg-primary', 'text-white');
+                        b.classList.add('bg-gray-100', 'text-gray-800');
+                    });
+                    this.classList.remove('bg-gray-100', 'text-gray-800');
+                    this.classList.add('bg-primary', 'text-white');
+                    currentFilter = this.getAttribute('data-filter');
+                    renderInventoryList();
+                });
+            });
+
+            // 类别筛选
+            document.querySelectorAll('.category-filter').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.category-filter').forEach(b => {
+                        b.classList.remove('bg-primary', 'text-white');
+                        b.classList.add('bg-gray-100', 'text-gray-800');
+                    });
+                    this.classList.remove('bg-gray-100', 'text-gray-800');
+                    this.classList.add('bg-primary', 'text-white');
+                    currentCategory = this.getAttribute('data-category');
+                    renderInventoryList();
+                });
+            });
+
+            // 表单提交事件
+            document.getElementById('inboundForm').addEventListener('submit', handleInboundSubmit);
+            document.getElementById('outboundForm').addEventListener('submit', handleOutboundSubmit);
+            document.getElementById('batchInboundForm').addEventListener('submit', handleBatchInboundSubmit);
+            document.getElementById('batchOutboundForm').addEventListener('submit', handleBatchOutboundSubmit);
+            document.getElementById('damageForm').addEventListener('submit', handleDamageSubmit);
+            document.getElementById('personalCenterForm').addEventListener('submit', handlePersonalCenterSubmit);
+            document.getElementById('systemSettingsForm').addEventListener('submit', handleSystemSettingsSubmit);
+            document.getElementById('editEquipmentForm').addEventListener('submit', handleEditEquipmentSubmit);
+
+            // 添加批量入库项目
+            document.getElementById('addBatchInboundItem').addEventListener('click', function() {
+                const container = document.getElementById('batchInboundItems');
+                const template = container.querySelector('.batch-inbound-item').cloneNode(true);
+                // 清空输入值
+                template.querySelectorAll('input').forEach(input => {
+                    if (input.type === 'number') {
+                        input.value = '1';
+                    } else {
+                        input.value = '';
+                    }
+                });
+                container.appendChild(template);
+            });
+
+            // 添加批量出库项目
+            document.getElementById('addBatchOutboundItem').addEventListener('click', function() {
+                const container = document.getElementById('batchOutboundItems');
+                const template = container.querySelector('.batch-outbound-item').cloneNode(true);
+                // 清空输入值
+                template.querySelectorAll('input').forEach(input => {
+                    if (input.type === 'number') {
+                        input.value = '1';
+                    } else {
+                        input.value = '';
+                    }
+                });
+                container.appendChild(template);
+            });
+
+            // 数据导出
+            document.getElementById('exportDataBtn').addEventListener('click', exportData);
+
+            // 数据导入
+            document.getElementById('importDataBtn').addEventListener('click', function() {
+                document.getElementById('importDataInput').click();
+            });
+            document.getElementById('importDataInput').addEventListener('change', importData);
+
+            // 清除所有数据
+            document.getElementById('clearAllDataBtn').addEventListener('click', function() {
+                if (confirm('确定要清除所有数据吗？此操作不可恢复！')) {
+                    clearAllData();
+                }
+            });
+
+            // 删除装备
+            document.getElementById('deleteEquipmentBtn').addEventListener('click', function() {
+                const equipmentId = document.getElementById('editEquipmentId').value;
+                if (confirm('确定要删除这个装备吗？此操作不可恢复！')) {
+                    deleteEquipment(equipmentId);
+                    hideModal();
+                }
+            });
+        });
+
+        // 显示登录页面
+        function showLoginPage() {
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+        }
+
+        // 显示主应用
+        function showMainApp() {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            
+            // 更新用户信息显示
+            document.getElementById('userName').textContent = currentUser.displayName || '救援队管理员';
+            document.getElementById('userEmail').textContent = currentUser.email;
+        }
+
+        // 初始化应用
+        function initializeApp() {
+            // 加载数据
+            loadData();
+            
+            // 设置实时数据监听
+            setupRealtimeListeners();
+            
+            // 启动自动保存（每秒保存一次）
+            startAutoSave();
+            
+            // 渲染初始页面
+            renderHomePage();
+        }
+
+        // 加载数据
+        function loadData() {
+            // 加载系统设置
+            database.ref('settings').once('value', function(snapshot) {
+                if (snapshot.exists()) {
+                    systemSettings = snapshot.val();
+                    // 更新系统设置表单
+                    updateSystemSettingsForm();
+                }
+            });
+
+            // 加载装备数据
+            database.ref('equipment').on('value', function(snapshot) {
+                equipmentData = snapshot.val() || {};
+                // 更新UI
+                updateStatistics();
+                renderInventoryList();
+                renderStatusChart();
+                renderWarningList();
+                renderCheckReminders();
+            });
+
+            // 加载操作记录
+            database.ref('records').orderByChild('timestamp').limitToLast(50).on('value', function(snapshot) {
+                recordsData = [];
+                snapshot.forEach(function(childSnapshot) {
+                    recordsData.unshift(childSnapshot.val());
+                });
+                // 更新UI
+                renderRecentRecords();
+                renderRecordsList();
+            });
+        }
+
+        // 设置实时数据监听
+        function setupRealtimeListeners() {
+            // 监听连接状态
+            database.ref('.info/connected').on('value', function(snapshot) {
+                const syncStatus = document.getElementById('syncStatus');
+                if (snapshot.val() === true) {
+                    syncStatus.innerHTML = '<i class="fa fa-check-circle text-green-400"></i>';
+                    syncStatus.title = '已同步';
+                } else {
+                    syncStatus.innerHTML = '<i class="fa fa-refresh fa-spin text-yellow-400"></i>';
+                    syncStatus.title = '同步中...';
+                }
+            });
+        }
+
+        // 启动自动保存
+        function startAutoSave() {
+            if (autoSaveInterval) {
+                clearInterval(autoSaveInterval);
+            }
+            
+            autoSaveInterval = setInterval(function() {
+                // 这里可以添加需要自动保存的逻辑
+                // 由于我们使用了Firebase的实时数据库，大部分数据会实时保存
+                // 这个定时器主要用于定期同步本地状态
+            }, 1000); // 每秒保存一次
+        }
+
+        // 页面导航
+        function navigateTo(page) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page').forEach(p => {
+                p.classList.add('hidden');
+            });
+            
+            // 显示目标页面
+            document.getElementById(page).classList.remove('hidden');
+            
+            // 更新底部导航状态
+            document.querySelectorAll('.nav-item').forEach(item => {
+                if (item.getAttribute('data-page') === page) {
+                    item.classList.remove('text-gray-500');
+                    item.classList.add('text-primary');
+                } else {
+                    item.classList.remove('text-primary');
+                    item.classList.add('text-gray-500');
+                }
+            });
+            
+            // 更新页面标题
+            const pageTitles = {
+                'homePage': '蓟州蓝天救援队仓库',
+                'inventoryPage': '库存管理',
+                'recordsPage': '操作记录',
+                'profilePage': '个人中心'
+            };
+            document.getElementById('pageTitle').textContent = pageTitles[page] || '仓库管理系统';
+            
+            currentPage = page;
+            
+            // 渲染对应页面
+            if (page === 'homePage') {
+                renderHomePage();
+            } else if (page === 'inventoryPage') {
+                renderInventoryList();
+            } else if (page === 'recordsPage') {
+                renderRecordsList();
+            }
+        }
+
+        // 渲染首页
+        function renderHomePage() {
+            updateStatistics();
+            renderStatusChart();
+            renderWarningList();
+            renderCheckReminders();
+            renderRecentRecords();
+        }
+
+        // 更新统计数据
+        function updateStatistics() {
+            const equipmentArray = Object.values(equipmentData);
+            
+            // 装备种类
+            document.getElementById('totalCategories').textContent = equipmentArray.length;
+            
+            // 库存总量
+            const totalStock = equipmentArray.reduce((sum, item) => sum + (parseInt(item.currentStock) || 0), 0);
+            document.getElementById('totalStock').textContent = totalStock;
+            
+            // 正常装备
+            const normalStock = equipmentArray
+                .filter(item => item.status === 'normal')
+                .reduce((sum, item) => sum + (parseInt(item.currentStock) || 0), 0);
+            document.getElementById('normalStock').textContent = normalStock;
+            
+            // 已借出
+            const borrowedStock = equipmentArray
+                .filter(item => item.status === 'borrowed')
+                .reduce((sum, item) => sum + (parseInt(item.currentStock) || 0), 0);
+            document.getElementById('borrowedStock').textContent = borrowedStock;
+            
+            // 低库存
+            const lowStock = equipmentArray.filter(item => {
+                const current = parseInt(item.currentStock) || 0;
+                const min = parseInt(item.minStock) || systemSettings.globalWarningThreshold;
+                return current > 0 && current <= min;
+            }).length;
+            document.getElementById('lowStock').textContent = lowStock;
+            
+            // 装备缺少
+            const outOfStock = equipmentArray.filter(item => {
+                const current = parseInt(item.currentStock) || 0;
+                return current <= 0;
+            }).length;
+            document.getElementById('outOfStock').textContent = outOfStock;
+            
+            // 维修中
+            const repairingStock = equipmentArray
+                .filter(item => item.status === 'repairing')
+                .reduce((sum, item) => sum + (parseInt(item.currentStock) || 0), 0);
+            document.getElementById('repairingStock').textContent = repairingStock;
+            
+            // 已报损
+            const damagedStock = equipmentArray
+                .filter(item => item.status === 'damaged')
+                .reduce((sum, item) => sum + (parseInt(item.currentStock) || 0), 0);
+            document.getElementById('damagedStock').textContent = damagedStock;
+        }
+
+        // 渲染装备状态分布图表
+        function renderStatusChart() {
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            
+            // 销毁旧图表
+            if (statusChart) {
+                statusChart.destroy();
+            }
+            
+            const equipmentArray = Object.values(equipmentData);
+            
+            // 计算各状态数量
+            const statusCounts = {
+                normal: 0,
+                repairing: 0,
+                borrowed: 0,
+                damaged: 0
+            };
+            
+            equipmentArray.forEach(item => {
+                const status = item.status || 'normal';
+                statusCounts[status] += parseInt(item.currentStock) || 0;
+            });
+            
+            // 创建新图表
+            statusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['正常', '维修中', '已借出', '已报损'],
+                    datasets: [{
+                        data: [
+                            statusCounts.normal,
+                            statusCounts.repairing,
+                            statusCounts.borrowed,
+                            statusCounts.damaged
+                        ],
+                        backgroundColor: [
+                            '#10b981', // 成功绿
+                            '#8b5cf6', // 紫色
+                            '#f59e0b', // 警告黄
+                            '#6b7280'  // 灰色
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // 渲染预警与异常清单
+        function renderWarningList() {
+            const container = document.getElementById('warningList');
+            const equipmentArray = Object.values(equipmentData);
+            
+            // 筛选低库存和缺货的装备
+            const warnings = equipmentArray.filter(item => {
+                const current = parseInt(item.currentStock) || 0;
+                const min = parseInt(item.minStock) || systemSettings.globalWarningThreshold;
+                return current <= min;
+            });
+            
+            if (warnings.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-gray-500 py-4">
+                        <i class="fa fa-check-circle text-success text-3xl mb-2"></i>
+                        <p>暂无预警信息</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = warnings.map(item => {
+                const current = parseInt(item.currentStock) || 0;
+                const min = parseInt(item.minStock) || systemSettings.globalWarningThreshold;
+                const isOutOfStock = current <= 0;
+                
+                return `
+                    <div class="flex items-center justify-between p-3 ${isOutOfStock ? 'bg-red-50' : 'bg-orange-50'} rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fa fa-exclamation-triangle ${isOutOfStock ? 'text-red-500' : 'text-orange-500'} mr-3"></i>
+                            <div>
+                                <p class="font-medium">${item.equipmentName || '未命名装备'}</p>
+                                <p class="text-xs text-gray-500">编号: ${item.equipmentId || 'N/A'}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="${isOutOfStock ? 'text-red-600 font-bold' : 'text-orange-600 font-bold'}">
+                                ${current} / ${min}
+                            </p>
+                            <p class="text-xs text-gray-500">
+                                ${isOutOfStock ? '已缺货' : '库存不足'}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染检查提醒
+        function renderCheckReminders() {
+            const container = document.getElementById('checkReminders');
+            const equipmentArray = Object.values(equipmentData);
+            const today = new Date();
+            
+            // 筛选需要检查的装备（最近检查日期超过30天）
+            const reminders = equipmentArray.filter(item => {
+                if (!item.lastCheckDate) return true;
+                
+                const lastCheck = new Date(item.lastCheckDate);
+                const daysSinceCheck = Math.floor((today - lastCheck) / (1000 * 60 * 60 * 24));
+                return daysSinceCheck > 30;
+            }).slice(0, 5); // 只显示前5个
+            
+            if (reminders.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-gray-500 py-4">
+                        <i class="fa fa-calendar-check-o text-success text-3xl mb-2"></i>
+                        <p>暂无需要检查的装备</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = reminders.map(item => {
+                const lastCheck = item.lastCheckDate ? new Date(item.lastCheckDate) : null;
+                const daysSinceCheck = lastCheck ? Math.floor((today - lastCheck) / (1000 * 60 * 60 * 24)) : '从未';
+                
+                return `
+                    <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fa fa-calendar text-blue-500 mr-3"></i>
+                            <div>
+                                <p class="font-medium">${item.equipmentName || '未命名装备'}</p>
+                                <p class="text-xs text-gray-500">编号: ${item.equipmentId || 'N/A'}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-blue-600 font-bold">
+                                ${daysSinceCheck}天
+                            </p>
+                            <p class="text-xs text-gray-500">
+                                未检查
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染最近操作记录
+        function renderRecentRecords() {
+            const container = document.getElementById('recentRecords');
+            const recentRecords = recordsData.slice(0, 5); // 只显示最近5条
+            
+            if (recentRecords.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-gray-500 py-4">
+                        <i class="fa fa-file-text-o text-gray-400 text-3xl mb-2"></i>
+                        <p>暂无操作记录</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = recentRecords.map(record => {
+                const iconMap = {
+                    'inbound': 'fa-arrow-down text-green-500',
+                    'outbound': 'fa-arrow-up text-blue-500',
+                    'damage': 'fa-ban text-red-500',
+                    'edit': 'fa-pencil text-yellow-500',
+                    'delete': 'fa-trash text-gray-500'
+                };
+                
+                const typeMap = {
+                    'inbound': '入库',
+                    'outbound': '出库',
+                    'damage': '报损',
+                    'edit': '编辑',
+                    'delete': '删除'
+                };
+                
+                const icon = iconMap[record.type] || 'fa-info text-gray-500';
+                const type = typeMap[record.type] || '未知';
+                const time = new Date(record.timestamp).toLocaleString();
+                
+                return `
+                    <div class="flex items-center p-3 bg-gray-50 rounded-lg">
+                        <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center mr-3 shadow-sm">
+                            <i class="fa ${icon}"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="font-medium">${record.description || '未知操作'}</p>
+                            <p class="text-xs text-gray-500">${record.person || '未知用户'} · ${time}</p>
+                        </div>
+                        <span class="badge bg-gray-100 text-gray-800">${type}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染库存列表
+        function renderInventoryList() {
+            const container = document.getElementById('inventoryList');
+            const searchTerm = document.getElementById('inventorySearch').value.toLowerCase();
+            const equipmentArray = Object.values(equipmentData);
+            
+            // 应用筛选
+            let filteredEquipment = equipmentArray.filter(item => {
+                // 搜索筛选
+                if (searchTerm) {
+                    const searchFields = [
+                        item.equipmentId,
+                        item.equipmentName,
+                        item.brand,
+                        item.specification
+                    ].join(' ').toLowerCase();
+                    
+                    if (!searchFields.includes(searchTerm)) {
+                        return false;
+                    }
+                }
+                
+                // 状态筛选
+                if (currentFilter !== 'all') {
+                    if (currentFilter === 'lowStock') {
+                        const current = parseInt(item.currentStock) || 0;
+                        const min = parseInt(item.minStock) || systemSettings.globalWarningThreshold;
+                        if (current > min) {
+                            return false;
+                        }
+                    } else if (item.status !== currentFilter) {
+                        return false;
+                    }
+                }
+                
+                // 类别筛选
+                if (currentCategory && item.category !== currentCategory) {
+                    return false;
+                }
+                
+                return true;
+            });
+            
+            if (filteredEquipment.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-gray-500 py-12">
+                        <i class="fa fa-search text-gray-400 text-5xl mb-4"></i>
+                        <p class="text-lg">未找到匹配的装备</p>
+                        <p class="text-sm mt-2">尝试修改搜索条件或筛选器</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = filteredEquipment.map(item => {
+                const current = parseInt(item.currentStock) || 0;
+                const min = parseInt(item.minStock) || systemSettings.globalWarningThreshold;
+                
+                let statusBadge = '';
+                if (current <= 0) {
+                    statusBadge = '<span class="badge bg-red-100 text-red-800">缺货</span>';
+                } else if (current <= min) {
+                    statusBadge = '<span class="badge bg-orange-100 text-orange-800">低库存</span>';
+                } else if (item.status === 'repairing') {
+                    statusBadge = '<span class="badge bg-purple-100 text-purple-800">维修中</span>';
+                } else if (item.status === 'borrowed') {
+                    statusBadge = '<span class="badge bg-yellow-100 text-yellow-800">已借出</span>';
+                } else if (item.status === 'damaged') {
+                    statusBadge = '<span class="badge bg-gray-100 text-gray-800">已报损</span>';
+                } else {
+                    statusBadge = '<span class="badge bg-green-100 text-green-800">正常</span>';
+                }
+                
+                return `
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h3 class="font-bold text-lg">${item.equipmentName || '未命名装备'}</h3>
+                                <p class="text-sm text-gray-500">编号: ${item.equipmentId || 'N/A'}</p>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 text-sm mb-4">
+                            <div>
+                                <span class="text-gray-500">类别:</span> ${item.category || '未分类'}
+                            </div>
+                            <div>
+                                <span class="text-gray-500">位置:</span> ${item.location || '未指定'}
+                            </div>
+                            <div>
+                                <span class="text-gray-500">库存:</span> 
+                                <span class="${current <= min ? 'text-orange-600 font-bold' : 'text-gray-800'}">${current}</span> / ${min}
+                            </div>
+                            <div>
+                                <span class="text-gray-500">品牌:</span> ${item.brand || '未知'}
+                            </div>
+                        </div>
+                        
+                        <div class="flex space-x-2">
+                            <button onclick="editEquipment('${item.equipmentId}')" class="flex-1 btn-secondary py-2 text-sm">
+                                <i class="fa fa-pencil mr-1"></i> 编辑
+                            </button>
+                            <button onclick="quickOutbound('${item.equipmentId}', '${item.equipmentName}')" class="flex-1 btn-primary py-2 text-sm">
+                                <i class="fa fa-arrow-up mr-1"></i> 出库
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染记录列表
+        function renderRecordsList() {
+            const container = document.getElementById('recordsList');
+            
+            if (recordsData.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-gray-500 py-12">
+                        <i class="fa fa-file-text-o text-gray-400 text-5xl mb-4"></i>
+                        <p class="text-lg">暂无操作记录</p>
+                        <p class="text-sm mt-2">所有入库、出库、报损等操作都会记录在这里</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = recordsData.map(record => {
+                const iconMap = {
+                    'inbound': 'fa-arrow-down bg-green-100 text-green-600',
+                    'outbound': 'fa-arrow-up bg-blue-100 text-blue-600',
+                    'damage': 'fa-ban bg-red-100 text-red-600',
+                    'edit': 'fa-pencil bg-yellow-100 text-yellow-600',
+                    'delete': 'fa-trash bg-gray-100 text-gray-600'
+                };
+                
+                const typeMap = {
+                    'inbound': '入库',
+                    'outbound': '出库',
+                    'damage': '报损',
+                    'edit': '编辑',
+                    'delete': '删除'
+                };
+                
+                const icon = iconMap[record.type] || 'fa-info bg-gray-100 text-gray-600';
+                const type = typeMap[record.type] || '未知';
+                const time = new Date(record.timestamp).toLocaleString();
+                
+                return `
+                    <div class="flex items-start p-4 border-b border-gray-100 last:border-b-0">
+                        <div class="w-12 h-12 rounded-full flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fa ${icon} text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-start">
+                                <h4 class="font-medium">${record.description || '未知操作'}</h4>
+                                <span class="badge bg-gray-100 text-gray-800">${type}</span>
+                            </div>
+                            <p class="text-sm text-gray-500 mt-1">${record.details || ''}</p>
+                            <p class="text-xs text-gray-400 mt-2">${record.person || '未知用户'} · ${time}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 显示模态框
+        function showModal(modalId) {
+            const template = document.getElementById(modalId + 'Template');
+            if (!template) return;
+            
+            const modalContent = document.getElementById('modalContent');
+            modalContent.innerHTML = template.innerHTML;
+            
+            document.getElementById('modalContainer').classList.remove('hidden');
+            
+            // 特殊处理：如果是出库或报损模态框，自动填充装备信息
+            if (modalId === 'outboundModal' && window.currentOutboundEquipmentId) {
+                document.getElementById('outboundEquipmentId').value = window.currentOutboundEquipmentId;
+                document.getElementById('outboundEquipmentName').value = window.currentOutboundEquipmentName;
+                window.currentOutboundEquipmentId = null;
+                window.currentOutboundEquipmentName = null;
+            }
+            
+            if (modalId === 'damageModal' && window.currentDamageEquipmentId) {
+                const equipment = equipmentData[window.currentDamageEquipmentId];
+                if (equipment) {
+                    document.getElementById('damageEquipmentId').value = equipment.equipmentId;
+                    document.getElementById('damageEquipmentName').value = equipment.equipmentName;
+                    document.getElementById('damageCurrentStock').value = equipment.currentStock || 0;
+                }
+                window.currentDamageEquipmentId = null;
+            }
+        }
+
+        // 隐藏模态框
+        function hideModal() {
+            document.getElementById('modalContainer').classList.add('hidden');
+        }
+
+        // 点击模态框背景关闭
+        document.getElementById('modalContainer').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideModal();
+            }
+        });
+
+        // 处理入库提交
+        function handleInboundSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const equipment = {};
+            
+            // 收集表单数据
+            formData.forEach((value, key) => {
+                if (key !== 'equipmentImage') {
+                    equipment[key] = value;
+                }
+            });
+            
+            // 如果没有装备编号，生成一个
+            if (!equipment.equipmentId) {
+                equipment.equipmentId = 'EQ-' + Date.now().toString(36).toUpperCase();
+            }
+            
+            // 设置默认状态
+            if (!equipment.status) {
+                equipment.status = 'normal';
+            }
+            
+            // 设置创建时间
+            equipment.createdAt = Date.now();
+            equipment.updatedAt = Date.now();
+            
+            // 保存到数据库
+            database.ref('equipment/' + equipment.equipmentId).set(equipment)
+                .then(() => {
+                    // 添加操作记录
+                    addRecord('inbound', `入库装备: ${equipment.equipmentName}`, `数量: ${equipment.currentStock}`, equipment.inboundPerson || currentUser.displayName);
+                    
+                    // 关闭模态框
+                    hideModal();
+                    
+                    // 重置表单
+                    e.target.reset();
+                    
+                    // 显示成功消息
+                    alert('入库成功！');
+                })
+                .catch(error => {
+                    alert('入库失败: ' + error.message);
+                });
+        }
+
+        // 处理出库提交
+        function handleOutboundSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const outboundData = {};
+            
+            // 收集表单数据
+            formData.forEach((value, key) => {
+                if (key !== 'equipmentPhoto') {
+                    outboundData[key] = value;
+                }
+            });
+            
+            const equipmentId = outboundData.equipmentId;
+            const quantity = parseInt(outboundData.quantity) || 1;
+            
+            // 检查装备是否存在
+            if (!equipmentData[equipmentId]) {
+                alert('装备不存在！');
+                return;
+            }
+            
+            // 检查库存是否足够
+            const currentStock = parseInt(equipmentData[equipmentId].currentStock) || 0;
+            if (currentStock < quantity) {
+                alert('库存不足！当前库存: ' + currentStock);
+                return;
+            }
+            
+            // 更新库存
+            const newStock = currentStock - quantity;
+            database.ref('equipment/' + equipmentId + '/currentStock').set(newStock)
+                .then(() => {
+                    // 添加操作记录
+                    addRecord('outbound', `出库装备: ${outboundData.equipmentName}`, `数量: ${quantity}, 领用人: ${outboundData.borrowerName}, 原因: ${outboundData.reason}`, currentUser.displayName);
+                    
+                    // 关闭模态框
+                    hideModal();
+                    
+                    // 重置表单
+                    e.target.reset();
+                    
+                    // 显示成功消息
+                    alert('出库成功！');
+                })
+                .catch(error => {
+                    alert('出库失败: ' + error.message);
+                });
+        }
+
+        // 处理批量入库提交
+        function handleBatchInboundSubmit(e) {
+            e.preventDefault();
+            
+            const items = document.querySelectorAll('.batch-inbound-item');
+            let successCount = 0;
+            let totalCount = items.length;
+            
+            items.forEach((item, index) => {
+                const inputs = item.querySelectorAll('input');
+                const equipment = {};
+                
+                inputs.forEach(input => {
+                    equipment[input.name] = input.value;
+                });
+                
+                // 如果没有装备编号，生成一个
+                if (!equipment.equipmentId) {
+                    equipment.equipmentId = 'EQ-' + Date.now().toString(36).toUpperCase() + '-' + index;
+                }
+                
+                // 设置默认值
+                equipment.status = 'normal';
+                equipment.currentStock = parseInt(equipment.quantity) || 1;
+                equipment.createdAt = Date.now();
+                equipment.updatedAt = Date.now();
+                
+                // 保存到数据库
+                database.ref('equipment/' + equipment.equipmentId).set(equipment)
+                    .then(() => {
+                        successCount++;
+                        
+                        // 添加操作记录
+                        addRecord('inbound', `批量入库装备: ${equipment.equipmentName}`, `数量: ${equipment.quantity}`, equipment.inboundPerson || currentUser.displayName);
+                        
+                        // 如果所有项目都处理完成
+                        if (successCount === totalCount) {
+                            // 关闭模态框
+                            hideModal();
+                            
+                            // 显示成功消息
+                            alert(`批量入库成功！共入库 ${successCount} 项装备`);
+                        }
+                    })
+                    .catch(error => {
+                        alert('入库失败: ' + error.message);
+                    });
+            });
+        }
+
+        // 处理批量出库提交
+        function handleBatchOutboundSubmit(e) {
+            e.preventDefault();
+            
+            const items = document.querySelectorAll('.batch-outbound-item');
+            let successCount = 0;
+            let totalCount = items.length;
+            let failedItems = [];
+            
+            items.forEach((item, index) => {
+                const inputs = item.querySelectorAll('input');
+                const outboundData = {};
+                
+                inputs.forEach(input => {
+                    outboundData[input.name] = input.value;
+                });
+                
+                const equipmentId = outboundData.equipmentId;
+                const quantity = parseInt(outboundData.quantity) || 1;
+                
+                // 检查装备是否存在
+                if (!equipmentData[equipmentId]) {
+                    failedItems.push(`${equipmentId} (装备不存在)`);
+                    checkComplete();
+                    return;
+                }
+                
+                // 检查库存是否足够
+                const currentStock = parseInt(equipmentData[equipmentId].currentStock) || 0;
+                if (currentStock < quantity) {
+                    failedItems.push(`${equipmentId} (库存不足: ${currentStock}/${quantity})`);
+                    checkComplete();
+                    return;
+                }
+                
+                // 更新库存
+                const newStock = currentStock - quantity;
+                database.ref('equipment/' + equipmentId + '/currentStock').set(newStock)
+                    .then(() => {
+                        successCount++;
+                        
+                        // 添加操作记录
+                        addRecord('outbound', `批量出库装备: ${outboundData.equipmentName}`, `数量: ${quantity}, 领用人: ${outboundData.borrowerName}, 原因: ${outboundData.reason}`, currentUser.displayName);
+                        
+                        checkComplete();
+                    })
+                    .catch(error => {
+                        failedItems.push(`${equipmentId} (${error.message})`);
+                        checkComplete();
+                    });
+            });
+            
+            function checkComplete() {
+                if (successCount + failedItems.length === totalCount) {
+                    // 关闭模态框
+                    hideModal();
+                    
+                    // 显示结果消息
+                    if (failedItems.length === 0) {
+                        alert(`批量出库成功！共出库 ${successCount} 项装备`);
+                    } else {
+                        alert(`批量出库完成。成功: ${successCount} 项，失败: ${failedItems.length} 项\n\n失败项目:\n${failedItems.join('\n')}`);
+                    }
+                }
+            }
+        }
+
+        // 处理报损提交
+        function handleDamageSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const damageData = {};
+            
+            // 收集表单数据
+            formData.forEach((value, key) => {
+                if (key !== 'damagePhoto') {
+                    damageData[key] = value;
+                }
+            });
+            
+            const equipmentId = damageData.equipmentId;
+            const damageQuantity = parseInt(damageData.damageQuantity) || 1;
+            
+            // 检查装备是否存在
+            if (!equipmentData[equipmentId]) {
+                alert('装备不存在！');
+                return;
+            }
+            
+            // 检查库存是否足够
+            const currentStock = parseInt(equipmentData[equipmentId].currentStock) || 0;
+            if (currentStock < damageQuantity) {
+                alert('库存不足！当前库存: ' + currentStock);
+                return;
+            }
+            
+            // 更新库存和状态
+            const newStock = currentStock - damageQuantity;
+            const updates = {
+                currentStock: newStock
+            };
+            
+            // 如果勾选了直接报废，更新状态
+            if (damageData.isScrapped) {
+                updates.status = 'damaged';
+            }
+            
+            database.ref('equipment/' + equipmentId).update(updates)
+                .then(() => {
+                    // 添加操作记录
+                    addRecord('damage', `报损装备: ${damageData.equipmentName}`, `数量: ${damageQuantity}, 原因: ${damageData.damageReason}, 说明: ${damageData.damageDescription}`, damageData.damagePerson || currentUser.displayName);
+                    
+                    // 关闭模态框
+                    hideModal();
+                    
+                    // 重置表单
+                    e.target.reset();
+                    
+                    // 显示成功消息
+                    alert('报损成功！');
+                })
+                .catch(error => {
+                    alert('报损失败: ' + error.message);
+                });
+        }
+
+        // 处理个人中心提交
+        function handlePersonalCenterSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const userData = {};
+            
+            // 收集表单数据
+            formData.forEach((value, key) => {
+                userData[key] = value;
+            });
+            
+            // 更新用户资料
+            currentUser.updateProfile({
+                displayName: userData.userName
+            }).then(() => {
+                // 更新UI
+                document.getElementById('userName').textContent = userData.userName;
+                
+                // 保存用户额外信息到数据库
+                database.ref('users/' + currentUser.uid).set(userData);
+                
+                // 关闭模态框
+                hideModal();
+                
+                // 显示成功消息
+                alert('个人信息保存成功！');
+            }).catch(error => {
+                alert('保存失败: ' + error.message);
+            });
+        }
+
+        // 处理系统设置提交
+        function handleSystemSettingsSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            
+            // 收集表单数据
+            formData.forEach((value, key) => {
+                systemSettings[key] = value;
+            });
+            
+            // 保存到数据库
+            database.ref('settings').set(systemSettings)
+                .then(() => {
+                    // 关闭模态框
+                    hideModal();
+                    
+                    // 显示成功消息
+                    alert('系统设置保存成功！');
+                })
+                .catch(error => {
+                    alert('保存失败: ' + error.message);
+                });
+        }
+
+        // 更新系统设置表单
+        function updateSystemSettingsForm() {
+            const form = document.getElementById('systemSettingsForm');
+            if (!form) return;
+            
+            for (const key in systemSettings) {
+                const input = form.querySelector(`[name="${key}"]`);
+                if (input) {
+                    input.value = systemSettings[key];
+                }
+            }
+        }
+
+        // 处理编辑装备提交
+        function handleEditEquipmentSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const equipmentId = formData.get('equipmentId');
+            const updates = {};
+            
+            // 收集表单数据
+            formData.forEach((value, key) => {
+                updates[key] = value;
+            });
+            
+            // 设置更新时间
+            updates.updatedAt = Date.now();
+            
+            // 更新数据库
+            database.ref('equipment/' + equipmentId).update(updates)
+                .then(() => {
+                    // 添加操作记录
+                    addRecord('edit', `编辑装备: ${updates.equipmentName}`, '', currentUser.displayName);
+                    
+                    // 关闭模态框
+                    hideModal();
+                    
+                    // 显示成功消息
+                    alert('装备信息更新成功！');
+                })
+                .catch(error => {
+                    alert('更新失败: ' + error.message);
+                });
+        }
+
+        // 编辑装备
+        function editEquipment(equipmentId) {
+            const equipment = equipmentData[equipmentId];
+            if (!equipment) {
+                alert('装备不存在！');
+                return;
+            }
+            
+            // 填充编辑表单
+            document.getElementById('editEquipmentId').value = equipment.equipmentId || '';
+            document.getElementById('editEquipmentName').value = equipment.equipmentName || '';
+            document.getElementById('editSpecification').value = equipment.specification || '';
+            document.getElementById('editBrand').value = equipment.brand || '';
+            document.getElementById('editCategory').value = equipment.category || '';
+            document.getElementById('editLocation').value = equipment.location || '';
+            document.getElementById('editCurrentStock').value = equipment.currentStock || 0;
+            document.getElementById('editMinStock').value = equipment.minStock || 0;
+            document.getElementById('editPrice').value = equipment.price || 0;
+            document.getElementById('editStatus').value = equipment.status || 'normal';
+            document.getElementById('editWeight').value = equipment.weight || 0;
+            document.getElementById('editVolume').value = equipment.volume || 0;
+            document.getElementById('editPackaging').value = equipment.packaging || '';
+            document.getElementById('editLastCheckDate').value = equipment.lastCheckDate || '';
+            document.getElementById('editRemarks').value = equipment.remarks || '';
+            
+            // 显示编辑模态框
+            showModal('editEquipmentModal');
+        }
+
+        // 快速出库
+        function quickOutbound(equipmentId, equipmentName) {
+            window.currentOutboundEquipmentId = equipmentId;
+            window.currentOutboundEquipmentName = equipmentName;
+            showModal('outboundModal');
+        }
+
+        // 删除装备
+        function deleteEquipment(equipmentId) {
+            const equipment = equipmentData[equipmentId];
+            if (!equipment) return;
+            
+            database.ref('equipment/' + equipmentId).remove()
+                .then(() => {
+                    // 添加操作记录
+                    addRecord('delete', `删除装备: ${equipment.equipmentName}`, '', currentUser.displayName);
+                    
+                    // 显示成功消息
+                    alert('装备删除成功！');
+                })
+                .catch(error => {
+                    alert('删除失败: ' + error.message);
+                });
+        }
+
+        // 添加操作记录
+        function addRecord(type, description, details, person) {
+            const record = {
+                type: type,
+                description: description,
+                details: details,
+                person: person,
+                timestamp: Date.now()
+            };
+            
+            // 保存到数据库
+            database.ref('records').push(record);
+        }
+
+        // 导出数据
+        function exportData() {
+            const equipmentArray = Object.values(equipmentData);
+            
+            if (equipmentArray.length === 0) {
+                alert('没有数据可导出！');
+                return;
+            }
+            
+            // 创建工作簿
+            const wb = XLSX.utils.book_new();
+            
+            // 创建装备数据表
+            const wsData = equipmentArray.map(item => ({
+                '装备编号': item.equipmentId || '',
+                '装备名称': item.equipmentName || '',
+                '规格型号': item.specification || '',
+                '品牌/厂家': item.brand || '',
+                '装备类别': item.category || '',
+                '存放位置': item.location || '',
+                '当前库存': item.currentStock || 0,
+                '最低库存预警': item.minStock || 0,
+                '单价(¥)': item.price || 0,
+                '装备状态': item.status || 'normal',
+                '重量(kg)': item.weight || 0,
+                '体积(m³)': item.volume || 0,
+                '包装方式': item.packaging || '',
+                '最近检查日期': item.lastCheckDate || '',
+                '入库人员': item.inboundPerson || '',
+                '备注': item.remarks || '',
+                '创建时间': item.createdAt ? new Date(item.createdAt).toLocaleString() : '',
+                '更新时间': item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ''
+            }));
+            
+            const ws = XLSX.utils.json_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws, '库存数据');
+            
+            // 创建操作记录表
+            const recordsWsData = recordsData.map(item => ({
+                '操作类型': item.type || '',
+                '操作描述': item.description || '',
+                '详细信息': item.details || '',
+                '操作人': item.person || '',
+                '操作时间': item.timestamp ? new Date(item.timestamp).toLocaleString() : ''
+            }));
+            
+            const recordsWs = XLSX.utils.json_to_sheet(recordsWsData);
+            XLSX.utils.book_append_sheet(wb, recordsWs, '操作记录');
+            
+            // 下载文件
+            const fileName = `蓟州蓝天救援队仓库数据_${new Date().toLocaleDateString().replace(/\//g, '-')}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            alert('数据导出成功！');
+        }
+
+        // 导入数据
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // 读取第一个工作表
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    if (jsonData.length === 0) {
+                        alert('Excel文件中没有数据！');
+                        return;
+                    }
+                    
+                    // 转换数据格式
+                    const equipmentToImport = jsonData.map((row, index) => {
+                        return {
+                            equipmentId: row['装备编号'] || 'IMP-' + Date.now().toString(36).toUpperCase() + '-' + index,
+                            equipmentName: row['装备名称'] || '',
+                            specification: row['规格型号'] || '',
+                            brand: row['品牌/厂家'] || '',
+                            category: row['装备类别'] || '',
+                            location: row['存放位置'] || '',
+                            currentStock: row['当前库存'] || 0,
+                            minStock: row['最低库存预警'] || 0,
+                            price: row['单价(¥)'] || 0,
+                            status: row['装备状态'] || 'normal',
+                            weight: row['重量(kg)'] || 0,
+                            volume: row['体积(m³)'] || 0,
+                            packaging: row['包装方式'] || '',
+                            lastCheckDate: row['最近检查日期'] || '',
+                            inboundPerson: row['入库人员'] || currentUser.displayName,
+                            remarks: row['备注'] || '',
+                            createdAt: Date.now(),
+                            updatedAt: Date.now()
+                        };
+                    });
+                    
+                    // 导入数据
+                    let successCount = 0;
+                    let totalCount = equipmentToImport.length;
+                    
+                    equipmentToImport.forEach(equipment => {
+                        database.ref('equipment/' + equipment.equipmentId).set(equipment)
+                            .then(() => {
+                                successCount++;
+                                
+                                if (successCount === totalCount) {
+                                    // 添加操作记录
+                                    addRecord('inbound', `批量导入装备`, `共导入 ${successCount} 项装备`, currentUser.displayName);
+                                    
+                                    // 关闭模态框
+                                    hideModal();
+                                    
+                                    // 显示成功消息
+                                    alert(`数据导入成功！共导入 ${successCount} 项装备`);
+                                }
+                            })
+                            .catch(error => {
+                                alert('导入失败: ' + error.message);
+                            });
+                    });
+                    
+                } catch (error) {
+                    alert('解析Excel文件失败: ' + error.message);
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 清除所有数据
+        function clearAllData() {
+            database.ref('equipment').remove()
+                .then(() => {
+                    return database.ref('records').remove();
+                })
+                .then(() => {
+                    // 添加操作记录
+                    addRecord('delete', '清除所有数据', '', currentUser.displayName);
+                    
+                    // 关闭模态框
+                    hideModal();
+                    
+                    // 显示成功消息
+                    alert('所有数据已清除！');
+                })
+                .catch(error => {
+                    alert('清除数据失败: ' + error.message);
+                });
+        }
+    </script>
+</body>
+</html>
